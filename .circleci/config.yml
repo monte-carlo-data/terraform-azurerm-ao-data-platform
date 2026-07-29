@@ -1,0 +1,37 @@
+version: 2.1
+
+# PR validation gate for the public terraform-azurerm-ao-data-platform module.
+# Validate-only: no Azure creds, no context, no secrets — so forked-PR builds are safe.
+# Releasing is done by pushing a vX.Y.Z git tag (the Terraform Registry ingests via webhook),
+# not by this pipeline.
+
+jobs:
+  run-validate:
+    docker:
+      - image: hashicorp/terraform:1.13
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: apk add --update make
+      - run:
+          name: Format and validate
+          command: make validate
+
+  run-test:
+    docker:
+      - image: hashicorp/terraform:1.13
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: apk add --update make
+      - run:
+          name: Terraform test
+          command: make test
+
+workflows:
+  validate:
+    jobs:
+      - run-validate
+      - run-test
