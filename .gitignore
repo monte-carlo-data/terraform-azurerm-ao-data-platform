@@ -1,0 +1,48 @@
+# Terraform
+.terraform
+.terraform.*
+*.tfstate
+*.tfstate.*
+*.backup
+*.tfvars
+*.tfvars.json
+crash.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Claude Code tooling (local-only; not part of the published module)
+.claude/
+
+# Work-tracking scratch (local-only; not part of the published module)
+.work/
+
+# Environment / secrets
+.env
+.envrc
+*.pem
+config.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+dist/
+
+# Misc
+*.log
