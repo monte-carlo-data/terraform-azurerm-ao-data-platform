@@ -37,6 +37,9 @@
 //     - Workload-Identity federated-credential binding actually authenticating
 //     - region/zone support for the chosen CH VM SKU (data-source + real API)
 //     - the app-routing add-on propagating Gateway spec.infrastructure.annotations to the LB
+//     - the helm-release-after-node-pools depends_on ordering edge: dependency-graph edges
+//       aren't assertable in terraform test; the full-graph plan runs only prove the new
+//       depends_on introduces no cycle
 //
 // Requires Terraform >= 1.7 for mock_provider. The module itself stays at
 // required_version >= 1.3; these .tftest.hcl files are dev-only.
@@ -951,5 +954,21 @@ run "ha_topology_plans" {
   assert {
     condition     = length(azurerm_kubernetes_cluster_node_pool.keeper) == 3
     error_message = "one dedicated Keeper node pool (voter) must plan per keeper_zones entry."
+  }
+  assert {
+    condition     = toset(keys(azurerm_kubernetes_cluster_node_pool.clickhouse)) == toset(var.clickhouse_zones)
+    error_message = "ClickHouse pool instance keys must be the raw zone strings — key stability is what keeps a rename/refactor from planning a destroy-and-recreate of the stateful pools."
+  }
+  assert {
+    condition     = alltrue([for k, v in azurerm_kubernetes_cluster_node_pool.clickhouse : toset(v.zones) == toset([k])])
+    error_message = "each ClickHouse pool must be pinned to its own zone (the PV is zone-locked)."
+  }
+  assert {
+    condition     = toset(keys(azurerm_kubernetes_cluster_node_pool.keeper)) == toset(var.keeper_zones)
+    error_message = "Keeper pool instance keys must be the raw zone strings — key stability is what keeps a rename/refactor from planning a destroy-and-recreate of the stateful pools."
+  }
+  assert {
+    condition     = alltrue([for k, v in azurerm_kubernetes_cluster_node_pool.keeper : toset(v.zones) == toset([k])])
+    error_message = "each Keeper pool must be pinned to its own zone (the PV is zone-locked)."
   }
 }

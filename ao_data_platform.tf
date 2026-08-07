@@ -277,5 +277,15 @@ resource "helm_release" "ao_data_platform" {
     # Gateway mode: the Gateway API CRDs + approuting-istio GatewayClass must exist
     # before the chart's Gateway / HTTPRoute / BackendTLSPolicy resources are applied.
     azapi_update_resource.enable_managed_gateway_api,
+    # Every zone's ClickHouse/Keeper node must exist before the chart schedules its
+    # StatefulSet pods. The pods' hard per-zone topology spread (whenUnsatisfiable:
+    # DoNotSchedule) only lands on zones that already have an eligible node, so installing
+    # before all pools exist silently co-locates replicas in whichever zone came up first —
+    # and a bound zonal PV then pins them there for good. Azure serialises node-pool
+    # operations, so pools come up one at a time and the window is wide. This ordering is
+    # otherwise only implicit (through the gateway PATCH above, which itself waits on the
+    # pools); state it directly so it survives a refactor of the entries above.
+    azurerm_kubernetes_cluster_node_pool.clickhouse,
+    azurerm_kubernetes_cluster_node_pool.keeper,
   ]
 }
